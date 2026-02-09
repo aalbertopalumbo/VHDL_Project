@@ -53,8 +53,9 @@ end project_reti_logiche;
 architecture Behavioral of project_reti_logiche is
 
 -- stati della macchina
-    type state_type is(RESET, READY, DONE);
+    type state_type is(RESET, READY, DONE, FETCH, WAIT_MEM, SAVE);
     signal next_state, current_state : state_type;
+    signal num_tasks : std_logic_vector(7 downto 0);
 
 begin
 
@@ -63,14 +64,27 @@ begin
     begin
         if i_rst = '1' then
             current_state <= RESET;
+            num_tasks <= (others => '0');
         elsif rising_edge(i_clk) then
             current_state <= next_state;
+            
+            -- DA AGGIUNGERE IL FETCH ECCETERA
+            
+            
         end if;
     end process;
         
     
     -- processo azionato dalla variazione di clk o rst
-    logic: process (current_state, i_start)
+    logic: process (
+        current_state, 
+        i_start,
+        i_op,
+        i_mem_data,
+        i_task_id,
+        i_task_priority,
+        num_tasks)
+        
     begin
         
         -- azzeriamo tutto e stato di default
@@ -81,17 +95,48 @@ begin
         o_mem_we <= '0';
         o_mem_addr <= (others => '0'); -- qualunque sia la lunghezza mette zero
         o_mem_data <= (others => '0');
-        o_task_id <= (others => '0');            
+        o_task_id <= (others => '0'); 
+                   
         
         case current_state is
             
+            -- quando è pronto guarda start
             when READY => 
                 if i_start = '1' then
-                    -- fa calcoli da aggiungere
-                    next_state <= DONE;
+                    next_state <= FETCH;
+                else 
+                    next_state <= READY;
                 end if;
+                    
+            when RESET =>
+                o_done <= '1'; 
+                o_mem_en <= '1';
+                o_mem_we <= '1';
+                next_state <= READY;
             
-            -- va agginto il case done e il case reset
+            -- aspetta che start vada a zero per ready
+            when DONE =>
+                o_done <= '1';
+                if i_start = '1' then
+                    next_state <= DONE;
+                else
+                    next_state <= READY;
+                end if;
+                
+            -- legge cella zero e aspetta il risultato    
+            when FETCH =>
+                o_mem_addr <= (others => '0');
+                o_mem_en <= '1';
+                next_state <= WAIT_MEM;
+            
+            when WAIT_MEM =>
+                o_mem_en <= '1';
+                next_state <= SAVE;
+                
+            when SAVE =>
+                next_state <= DONE;
+
+                
         
         end case;
     end process;
