@@ -1,5 +1,20 @@
-*.o
-*.vcd
-*.wlf
+# Vivado directory di output (Simulation, Synthesis, Implementation)
 *.log
-*.sdf
+*.jou
+*.pb
+*.str
+*.dir/
+/src/project_1/project_1.cache/
+/src/project_1/project_1.hw/
+/src/project_1/project_1.ip_user_files/
+/src/project_1/project_1.runs/
+/src/project_1/project_1.sim/
+
+# File specifici di simulazione e database
+*.wdb
+*.btree
+*.os
+*.vds
+*.dcp
+*.sh
+*.bat
